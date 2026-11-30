@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon espace graphique</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: white;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+}
+
+#page {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+    overflow: hidden;
+    background: white;
+}
+
+/* Les images restent cachées le temps de se placer.
+   Sécurité : si le script plante, elles apparaissent quand même après 3 secondes. */
+#page:not(.pret) .item {
+    visibility: hidden;
+    animation: reveler 0s 3s forwards;
+}
+@keyframes reveler { to { visibility: visible; } }
+
+/* Zone centrale laissée vide (invisible) */
+#zone {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: clamp(260px, 62vw, 860px);
+    height: clamp(220px, 52vh, 560px);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.item {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 120px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.item img {
+    width: 100%;
+    height: auto;
+    display: block;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+.item.selected {
+    outline: 1px dashed #999;
+    cursor: grabbing;
+}
+
+.handle {
+    display: none;
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    right: -7px;
+    bottom: -7px;
+    border: 1px solid #555;
+    border-radius: 50%;
+    background: white;
+    cursor: nwse-resize;
+    touch-action: none;
+}
+
+.item.selected .handle { display: block; }
+
+/* Boutons en bas de page */
+#barre {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 100000;
+}
+
+#barre button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #555;
+    border-radius: 50%;
+    background: white;
+    color: #222;
+    cursor: pointer;
+}
+
+#barre button:hover { background: #eee; }
+
+#barre button svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#barre button svg .point {
+    fill: currentColor;
+    stroke: none;
+}
+</style>
+</head>
+
+<body>
+
+
+
+<div id="page"></div>
+
+<div id="barre">
+    <button id="btn-reset" title="Réinitialiser" aria-label="Réinitialiser">
+        <svg viewBox="0 0 24 24">
+            <polyline points="1 4 1 10 7 10"/>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+        </svg>
+    </button>
+    <button id="btn-ligne" title="Au hasard" aria-label="Au hasard">
+        <svg viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle class="point" cx="8" cy="8" r="1.4"/>
+            <circle class="point" cx="16" cy="8" r="1.4"/>
+            <circle class="point" cx="12" cy="12" r="1.4"/>
+            <circle class="point" cx="8" cy="16" r="1.4"/>
+            <circle class="point" cx="16" cy="16" r="1.4"/>
+        </svg>
+    </button>
+    <button id="capture">Capturer et enregistrer</button>
+
+</div>
+
+<!-- Affiche à l'écran toute erreur du script (en rouge, en haut à gauche) -->
+<script>
+window.addEventListener("error", function (e) {
+    var box = document.getElementById("erreur-js");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "erreur-js";
+        box.style.cssText = "position:fixed;left:12px;top:12px;font:14px sans-serif;" +
+                            "color:#b00020;background:#fff;z-index:99999;max-width:90vw";
+        document.body.appendChild(box);
+    }
+    box.textContent = "Erreur : " + e.message + " (ligne " + e.lineno + ")";
+});
+</script>
+
+<script>
+/* ------------------------------------------------------------------
+   TES IMAGES
+   Une ligne par image : le nom du fichier PNG, dans le dossier images/.
+   Pour en ajouter une, écris simplement son nom ici.
+------------------------------------------------------------------- */
+const MOTS = [
+    "belle.png", "douter.png", "famille.png", "proches.png", "profitez.png",
+    "reduire.png", "reste.png", "temps.png", "talent.png", "efforts.png",
+    "emmenerai.png", "es.png", "hyper.png", "j'.png", "je2.png",
+    "pas.png", "pas2.png", "pas3.png", "pire.png", "bonheur.png",
+    "les.png", "votre.png", "adore.png", "?.png", "toi.png",
+    "des.png", "bonjour.png", "bonjour2.png", "bonjour3.png", "écoutent.png",
+    "avec.png", "sourire.png", "à.png", "tête.png", "aimerai.png",
+    "jamais.png", "pour2.png", "brillais.png", "faire.png", "peur.png",
+    "nul.png", "je.png", "proches.png", "profitez.png", "aime.png",
+    "ça.png", "cette.png", "est.png", "et.png", "gens.png",
+    "mourir.png", "paradis.png", "pour.png", "vous.png", "pluie.png",
+    "maman.png", "offrir.png", "comblée.png", "vivez.png", "où.png",
+    "histoire.png", "aime2.png", "dieu.png", "soleil.png", "chère.png",
+    "admet.png", "suis.png", "l'.png", "!.png", "tu.png",
+    "t'.png", "longtemps.png", "super.png", "reduire.png", "coucou.png",
+    "grave.png", "pas.png", "vient.png", "devenir.png", "depuis.png",
+    "le.png", "belle2.png", "essaye.png", "veux.png", "va.png", "ton.png",
+    "ta.png", "revoir.png", "reussir.png", "qui.png", "que.png", "ont.png",
+    "nous.png", "non.png", "ni.png", "memoire.png", "mais.png", "es2.png",
+    "entre.png", "en.png", "dans.png", "crois.png", "cool.png", "ce.png",
+    "car.png", "amour.png"
+];
+
+/* Largeur spéciale (en px) pour certaines images, les autres font 120 px */
+const LARGEURS = { "!.png": 14 };
+
+/* Réglages */
+const ROTATION_MAX = 14;   // inclinaison maximale en degrés (±)
+const ESPACE = 8;          // espace minimum entre deux images (px)
+const MARGE_ZONE = 16;     // espace minimum autour du rectangle central et des boutons (px)
+
+/* ------------------------------------------------------------------ */
+
+const page = document.getElementById("page");
+let selected = null;
+let zMax = 100;
+let tous = [];   // liste complète des images (sert au reset)
+
+/* Rectangle central vide */
+const zone = document.createElement("div");
+zone.id = "zone";
+page.appendChild(zone);
+
+/* Création des images à partir de la liste */
+let items = MOTS.map(function (nom) {
+    const item = document.createElement("div");
+    item.className = "item";
+    if (LARGEURS[nom]) item.style.width = LARGEURS[nom] + "px";
+
+    const img = document.createElement("img");
+    img.alt = "";
+    img.dataset.nom = nom;
+    img.src = "images/" + encodeURIComponent(nom);   // gère ?, accents, apostrophes...
+
+    const handle = document.createElement("div");
+    handle.className = "handle";
+
+    item.appendChild(img);
+    item.appendChild(handle);
+    page.appendChild(item);
+    return item;
+});
+
+/* ---------- Disposition en bazar sans chevauchement ---------- */
+function rand(a, b) { return a + Math.random() * (b - a); }
+
+function boiteTournee(w, h, angleDeg) {
+    const a = angleDeg * Math.PI / 180;
+    const cos = Math.abs(Math.cos(a)), sin = Math.abs(Math.sin(a));
+    return { bw: w * cos + h * sin, bh: w * sin + h * cos };
+}
+
+function seChevauchent(a, b, espace) {
+    return !(a.x2 + espace < b.x1 || a.x1 - espace > b.x2 ||
+             a.y2 + espace < b.y1 || a.y1 - espace > b.y2);
+}
+
+function disposer() {
+    const W = page.clientWidth, H = page.clientHeight;
+    const p = page.getBoundingClientRect();
+    const r = zone.getBoundingClientRect();
+    const interdit = {
+        x1: r.left - p.left - MARGE_ZONE, y1: r.top - p.top - MARGE_ZONE,
+        x2: r.right - p.left + MARGE_ZONE, y2: r.bottom - p.top + MARGE_ZONE
+    };
+
+    /* Zone des boutons : aucun mot n'est placé derrière */
+    const b = document.getElementById("barre").getBoundingClientRect();
+    const interditBarre = {
+        x1: b.left - p.left - MARGE_ZONE, y1: b.top - p.top - MARGE_ZONE,
+        x2: b.right - p.left + MARGE_ZONE, y2: b.bottom - p.top + MARGE_ZONE
+    };
+
+    const places = [];
+
+    function tenter(w, h, ignorerImages) {
+        for (let essai = 0; essai < 200; essai++) {
+            const angle = rand(-ROTATION_MAX, ROTATION_MAX);
+            const dim = boiteTournee(w, h, angle);
+            if (dim.bw > W || dim.bh > H) return null;
+
+            const cx = rand(dim.bw / 2 + 4, W - dim.bw / 2 - 4);
+            const cy = rand(dim.bh / 2 + 4, H - dim.bh / 2 - 4);
+            const boite = { x1: cx - dim.bw / 2, y1: cy - dim.bh / 2,
+                            x2: cx + dim.bw / 2, y2: cy + dim.bh / 2 };
+
+            if (seChevauchent(boite, interdit, 0) || seChevauchent(boite, interditBarre, 0)) continue;
+            if (!ignorerImages && places.some(function (q) { return seChevauchent(boite, q, ESPACE); })) continue;
+            return { cx: cx, cy: cy, angle: angle, boite: boite };
+        }
+        return null;
+    }
+
+    items.forEach(function (item) {
+        if (!item.isConnected) return;
+
+        let echelle = 1;
+        let resultat = null;
+        let w = item._w0, h = 0;
+
+        // On essaie, puis on réduit un peu l'image s'il n'y a pas de place
+        for (let palier = 0; palier < 8 && !resultat; palier++) {
+            w = item._w0 * echelle;
+            item.style.width = w + "px";
+            h = item.offsetHeight;
+            resultat = tenter(w, h, false);
+            if (!resultat) echelle *= 0.85;
+        }
+
+        // Dernier recours : on la place quand même, hors du rectangle central
+        if (!resultat) resultat = tenter(w, h, true);
+        if (!resultat) return;
+
+        item.style.left = (resultat.cx - w / 2) + "px";
+        item.style.top = (resultat.cy - h / 2) + "px";
+        item.style.transform = "rotate(" + resultat.angle + "deg)";
+        places.push(resultat.boite);
+    });
+}
+
+/* ---------- Démarrage : on attend que les images soient chargées ---------- */
+function pret(img) {
+    return img.complete
+        ? Promise.resolve()
+        : new Promise(function (res) { img.onload = img.onerror = res; });
+}
+
+function afficherManquantes(manquantes) {
+    if (!manquantes.length) return;
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;left:12px;bottom:12px;font:14px sans-serif;" +
+                        "color:#b00020;background:#fff;z-index:99999;max-width:90vw";
+    box.innerHTML = "Images introuvables dans le dossier images/ :<br>" + manquantes.join("<br>");
+    document.body.appendChild(box);
+}
+
+Promise.all(items.map(function (item) { return pret(item.querySelector("img")); })).then(function () {
+    const manquantes = [];
+
+    items.forEach(function (item) {
+        const img = item.querySelector("img");
+        if (!img.naturalWidth) {
+            manquantes.push(img.dataset.nom);
+            item.remove();
+        }
+    });
+
+    items = items.filter(function (item) { return item.isConnected; });
+    tous = items.slice();
+    items.forEach(function (item) { item._w0 = item.offsetWidth; });
+
+    disposer();
+    page.classList.add("pret");
+    afficherManquantes(manquantes);
+});
+
+/* ---------- Sélection ---------- */
+function select(item) {
+    document.querySelectorAll(".item").forEach(function (el) { el.classList.remove("selected"); });
+    selected = item;
+    item.classList.add("selected");
+    item.style.zIndex = ++zMax;
+}
+
+/* ---------- Déplacement, redimensionnement, suppression ---------- */
+items.forEach(function (item) {
+
+    item.addEventListener("pointerdown", function (e) {
+        if (e.target.classList.contains("handle")) return;
+
+        select(item);
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const left = item.offsetLeft;
+        const top = item.offsetTop;
+
+        item.setPointerCapture(e.pointerId);
+
+        function move(ev) {
+            const w = item.offsetWidth, h = item.offsetHeight;
+            const x = Math.min(Math.max(left + ev.clientX - startX, 0), page.clientWidth - w);
+            const y = Math.min(Math.max(top + ev.clientY - startY, 0), page.clientHeight - h);
+            item.style.left = x + "px";
+            item.style.top = y + "px";
+        }
+
+        function end() {
+            item.removeEventListener("pointermove", move);
+            item.removeEventListener("pointerup", end);
+            item.removeEventListener("pointercancel", end);
+        }
+
+        item.addEventListener("pointermove", move);
+        item.addEventListener("pointerup", end);
+        item.addEventListener("pointercancel", end);
+    });
+
+    // Redimensionner avec la poignée
+    const handle = item.querySelector(".handle");
+
+    handle.addEventListener("pointerdown", function (e) {
+        e.stopPropagation();
+        select(item);
+
+        const startX = e.clientX;
+        const startWidth = item.offsetWidth;
+
+        handle.setPointerCapture(e.pointerId);
+
+        function resize(ev) {
+            item.style.width = Math.max(25, startWidth + ev.clientX - startX) + "px";
+        }
+
+        function end() {
+            handle.removeEventListener("pointermove", resize);
+            handle.removeEventListener("pointerup", end);
+            handle.removeEventListener("pointercancel", end);
+        }
+
+        handle.addEventListener("pointermove", resize);
+        handle.addEventListener("pointerup", end);
+        handle.addEventListener("pointercancel", end);
+    });
+
+    // Supprimer avec un double-clic
+    item.addEventListener("dblclick", function () {
+        if (confirm("Supprimer cet élément ?")) {
+            item.remove();
+            selected = null;
+        }
+    });
+});
+
+// Supprimer avec la touche Suppr, désélectionner avec Échap
+document.addEventListener("keydown", function (e) {
+    if (selected && (e.key === "Delete" || e.key === "Backspace")) {
+        e.preventDefault();
+        selected.remove();
+        selected = null;
+    }
+    if (e.key === "Escape" && selected) {
+        selected.classList.remove("selected");
+        selected = null;
+    }
+});
+
+// Désélectionner en cliquant sur le fond
+page.addEventListener("pointerdown", function (e) {
+    if ((e.target === page || e.target === zone) && selected) {
+        selected.classList.remove("selected");
+        selected = null;
+    }
+});
+
+/* ---------- Si la largeur de la fenêtre change, on redistribue ---------- */
+let derniereLargeur = window.innerWidth;
+let minuteur;
+window.addEventListener("resize", function () {
+    clearTimeout(minuteur);
+    minuteur = setTimeout(function () {
+        if (window.innerWidth === derniereLargeur) return;
+        derniereLargeur = window.innerWidth;
+        items.forEach(function (item) {
+            if (!item.isConnected) return;
+            item.style.width = LARGEURS[item.querySelector("img").dataset.nom]
+                ? LARGEURS[item.querySelector("img").dataset.nom] + "px" : "";
+            item._w0 = item.offsetWidth;
+        });
+        disposer();
+    }, 300);
+});
+
+/* ---------- Boutons ---------- */
+function largeurInitiale(item) {
+    const nom = item.querySelector("img").dataset.nom;
+    return LARGEURS[nom] ? LARGEURS[nom] + "px" : "";
+}
+
+function deselectionner() {
+    if (selected) {
+        selected.classList.remove("selected");
+        selected = null;
+    }
+}
+
+/* Réinitialiser : remet toutes les images (même supprimées),
+   à leur taille d'origine, et les redisperse en bazar */
+function reinitialiser() {
+    if (!tous.length) return;
+    deselectionner();
+
+    tous.forEach(function (item) {
+        if (!item.isConnected) page.appendChild(item);
+        item._avant = null;
+        item.style.zIndex = "";
+        item.style.width = largeurInitiale(item);
+        item._w0 = item.offsetWidth;
+    });
+
+    items = tous.slice();
+    disposer();
+}
+
+/* Au hasard : 5 à 7 images alignées au centre.
+   Les images de la ligne précédente retournent à leur place d'avant. */
+function ligneAuHasard() {
+    if (!tous.length) return;
+    deselectionner();
+
+    // Remettre l'ancienne ligne à sa place d'origine
+    tous.forEach(function (item) {
+        if (item._avant) {
+            item.style.left = item._avant.left;
+            item.style.top = item._avant.top;
+            item.style.transform = item._avant.transform;
+            item.style.width = item._avant.width;
+            item._avant = null;
+        }
+    });
+
+    const dispo = tous.filter(function (item) { return item.isConnected; });
+    const n = Math.min(dispo.length, 5 + Math.floor(Math.random() * 3)); // 5, 6 ou 7
+    const choix = dispo.slice().sort(function () { return Math.random() - 0.5; }).slice(0, n);
+    if (!choix.length) return;
+
+    const p = page.getBoundingClientRect();
+    const r = zone.getBoundingClientRect();
+    const cx = r.left - p.left + r.width / 2;
+    const cy = r.top - p.top + r.height / 2;
+
+    const ECART = 10;
+    const total = choix.reduce(function (s, it) { return s + it._w0; }, 0) + ECART * (choix.length - 1);
+    const echelle = Math.min(1, (r.width * 0.95) / total);   // on réduit si ça ne rentre pas
+
+    let x = cx - (total * echelle) / 2;
+
+    choix.forEach(function (item) {
+        item._avant = {
+            left: item.style.left,
+            top: item.style.top,
+            transform: item.style.transform,
+            width: item.style.width
+        };
+
+        const w = item._w0 * echelle;
+        item.style.width = w + "px";
+        item.style.transform = "rotate(0deg)";
+        const h = item.offsetHeight;
+
+        item.style.left = x + "px";
+        item.style.top = (cy - h / 2) + "px";   // centrées verticalement
+        item.style.zIndex = ++zMax;
+
+        x += w + ECART * echelle;
+    });
+}
+
+document.getElementById("btn-reset").addEventListener("click", reinitialiser);
+document.getElementById("btn-ligne").addEventListener("click", ligneAuHasard);
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+const OWNER = 'agimay1308-blip';
+const REPO = 'site_manuscrit';
+
+document.getElementById('capture').addEventListener('click', async () => {
+  // Le token est demandé une fois puis gardé dans le navigateur
+  let token = localStorage.getItem('gh_token');
+  if (!token) {
+    token = prompt('Token GitHub :');
+    localStorage.setItem('gh_token', token);
+  }
+
+  const canvas = await html2canvas(document.body);
+  const contenu = canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+  const chemin = `captures/capture-${Date.now()}.jpg`;
+
+  const res = await fetch(
+    `https://api.github.com/repos/${OWNER}/${REPO}/contents/${chemin}`,
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+      },
+      body: JSON.stringify({
+        message: 'Nouvelle capture du site',
+        content: contenu,
+        branch: 'main',
+      }),
+    }
+  );
+
+  alert(res.ok ? 'Capture enregistrée !' : 'Erreur : ' + res.status);
+});
+</script>
+
+</body>
+</html>
