@@ -70,6 +70,35 @@ body {
     object-fit: contain;
 }
 
+#titre-site-tel {
+    width: 0px;
+    max-width: 0vw;
+    height: auto;
+    object-fit: contain;
+    opacity: 0;
+    z-index: -1;
+}
+
+@media (max-width:728px) {
+
+  #titre-site {
+      width: 900px;
+      max-width: 80vw;
+      height: auto;
+      object-fit: contain;
+      opacity: 0;
+  }
+
+  #titre-site-tel {
+      width: 900px;
+      max-width: 110vw;
+      height: auto;
+      object-fit: contain;
+      opacity: 1;
+  }
+
+}
+
 /* BOUTON DÉMARRER */
 #btn-demarrer {
     padding: 0;
@@ -141,17 +170,61 @@ body {
     pointer-events: none;
     -webkit-user-drag: none;
 }
+
+:root { --zone-h: 30vh; }
+
+#zone, #defil { display: none; }
+
+@media (max-width:728px) {
+
+  /* ZONE FIXE EN HAUT (la phrase aimantée) */
+  #zone {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: var(--zone-h);
+      background: white;
+      border-bottom: 1px solid #e5e5e5;
+      z-index: 5000;
+  }
+
+  /* ZONE QUI DÉFILE (les mots qui tombent) */
+  #defil {
+      display: block;
+      position: fixed;
+      top: var(--zone-h);
+      left: 0;
+      width: 100%;
+      bottom: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      z-index: 1;
+  }
+
+  #monde {
+      position: relative;
+      width: 100%;
+  }
+}
 </style>
 </head>
 
 <body>
 
 <div id="page"></div>
+<div id="page"></div>
+<div id="zone"></div>
+<div id="defil"><div id="monde"></div></div>
 
 <!-- ÉCRAN D'ACCUEIL -->
 <div id="accueil">
 
     <img id="titre-site" src="images/titresite.png" alt="Titre du site">
+    <img id="titre-site-tel" src="images/titre_tel.png" alt="Titre du site">
 
     <button id="btn-demarrer" disabled aria-label="Démarrer">
         <img src="images/commencer.png" alt="Démarrer">
@@ -202,7 +275,7 @@ window.addEventListener("error", function (e) {
 -------------------------------------------------- */
 
 const MOTS = [
-    "belle.png", "douter.png", "famille.png", "proches.png", "profitez.png",
+    "belle.png", "douter.png", "famille.png", "proches.png",
     "reduire.png", "reste.png", "temps.png", "talent.png", "efforts.png",
     "emmenerai.png", "es.png", "hyper.png", "j'.png", "je2.png", "pas2.png",
     "pas3.png", "pire.png", "bonheur.png", "les.png", "votre.png", "adore.png",
@@ -262,6 +335,20 @@ const page = document.getElementById("page");
 const btnDemarrer = document.getElementById("btn-demarrer");
 const accueil = document.getElementById("accueil");
 const barre = document.getElementById("barre");
+const zone = document.getElementById("zone");
+const defil = document.getElementById("defil");
+const monde = document.getElementById("monde");
+
+/* RÉGLAGES TÉLÉPHONE */
+const ECHELLE_TEL = 0.3;        // taille des mots sur téléphone (comme avant)
+const DENSITE_TEL = 1;       // plus petit = monde plus haut = plus de scroll
+const ECHELLE_LIGNE_TEL = 1.6;  // taille des mots dans la zone du haut
+const NB_MOTS_LIGNE_TEL = 7;   // nombre de mots par rangée en haut
+let hauteurMonde = 0;
+
+function estTel() {
+    return window.matchMedia("(max-width:728px)").matches;
+}
 
 let items = [];
 let ligne = [];
@@ -294,7 +381,7 @@ function creerMoteur() {
 
 function construireMurs() {
     const W = page.clientWidth;
-    const H = page.clientHeight;
+    const H = estTel() ? hauteurMonde : page.clientHeight;
     const sol = H - HAUTEUR_BARRE;
 
     murs.forEach(function (m) {
@@ -329,8 +416,7 @@ function creerItems() {
         img.src = "images/" + encodeURIComponent(nom);
 
         item.appendChild(img);
-        page.appendChild(item);
-
+        (estTel() ? monde : page).appendChild(item);
         item.etat = "cache";
         item.body = null;
         item.pose = null;
@@ -373,6 +459,7 @@ function afficherManquantes(manquantes) {
 function calculerTailles() {
     const W = page.clientWidth;
     const H = page.clientHeight - HAUTEUR_BARRE;
+    const tel = estTel();
 
     let surface = 0;
 
@@ -392,13 +479,29 @@ function calculerTailles() {
 
     echelle = Math.max(0.3, Math.min(1, echelle));
 
+    if (tel) echelle = ECHELLE_TEL;
+
+    let aire = 0;
+
     items.forEach(function (item) {
         item.w = Math.max(8, item._w0 * echelle);
         item.h = item.w * item._ratio;
 
         item.style.width = item.w + "px";
         item.style.height = item.h + "px";
+
+        aire += item.w * item.h;
     });
+
+    /* téléphone : le monde est plus haut que l'écran */
+    if (tel) {
+        hauteurMonde = Math.max(
+            defil.clientHeight,
+            aire / (W * DENSITE_TEL)
+        ) + HAUTEUR_BARRE;
+
+        monde.style.height = hauteurMonde + "px";
+    }
 }
 
 /* ---------- CHUTE ---------- */
@@ -478,6 +581,11 @@ function ajouterALigne(item) {
     item.etat = "ligne";
     item.style.zIndex = ++zLigne;
 
+    /* téléphone : le mot passe dans la zone fixe du haut */
+    if (estTel() && item.parentNode !== zone) {
+        item.pose.y += defil.getBoundingClientRect().top - defil.scrollTop;
+        zone.appendChild(item);
+    }
     ligne.push(item);
     disposerLigne();
 }
@@ -486,6 +594,12 @@ function retirerDeLigne(item) {
     ligne.splice(ligne.indexOf(item), 1);
 
     const p = item.pose;
+    /* téléphone : le mot retombe dans la zone qui défile */
+if (estTel() && item.parentNode !== monde) {
+    p.y -= defil.getBoundingClientRect().top - defil.scrollTop;
+    p.y = Math.max(p.y, defil.scrollTop - item.h / 2);
+    monde.appendChild(item);
+}
 
     const body = Matter.Bodies.rectangle(
         p.x, p.y, item.w * 0.94, item.h * 0.94, {
@@ -516,14 +630,21 @@ function retirerDeLigne(item) {
 function disposerLigne() {
     if (!ligne.length) return;
 
-    const W = page.clientWidth;
-    const H = page.clientHeight;
+    const tel = estTel();
+const W = page.clientWidth;
+const H = page.clientHeight;
+const zh = zone.offsetHeight;
 
-    const largeurMax = W * 0.9;
-    const hauteurMax = H * 0.55;
-    const cy = (H - HAUTEUR_BARRE) * 0.4;
+const largeurMax = tel ? W * 0.94 : W * 0.9;
+const hauteurMax = tel ? zh - 16 : H * 0.55;
+const cy = tel ? zh / 2 : (H - HAUTEUR_BARRE) * 0.4;
 
-    let ls = ECHELLE_LIGNE;
+let ls = ECHELLE_LIGNE;
+
+if (tel) {
+    ls = (largeurMax - (NB_MOTS_LIGNE_TEL - 1) * ESPACE_LIGNE) /
+         (NB_MOTS_LIGNE_TEL * LARGEUR_BASE * ECHELLE_TEL) * 0.97;
+}
     let rangees, hauteurs, total;
 
     while (true) {
@@ -633,6 +754,7 @@ function boucle(t) {
             "translate(" + (p.x - item.w / 2) + "px," +
             (p.y - item.h / 2) + "px) " +
             "rotate(" + p.a + "rad) scale(" + p.s + ")";
+
     });
 }
 
@@ -650,8 +772,8 @@ function demarrer() {
         accueil.style.display = "none";
     }, 700);
 
-    creerMoteur();
     calculerTailles();
+  creerMoteur();
 
     demarre = true;
     lancerChute();
@@ -674,8 +796,11 @@ function reinitialiser() {
         item.pose = null;
         item.style.visibility = "hidden";
         item.style.zIndex = "";
+        if (estTel() && item.parentNode !== monde) {
+    monde.appendChild(item);
+}
     });
-
+    defil.scrollTop = 0;
     calculerTailles();
     lancerChute();
 }
