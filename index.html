@@ -8,6 +8,13 @@
 <style>
 * { box-sizing: border-box; }
 
+:root {
+    --zone-h: 30vh;
+    --h-bouton: 30px;        /* hauteur du bouton Lexique (ordinateur) */
+    --taille-lettres: 18px;  /* taille des lettres des catégories (ordinateur) */
+    --place-lexique: 222px;  /* calculée toute seule d'après lexique.png */
+}
+
 body {
     margin: 0;
     background: white;
@@ -23,6 +30,8 @@ body {
     background: white;
 }
 
+/* ---------- MOTS ---------- */
+
 .item {
     position: absolute;
     left: 0;
@@ -33,6 +42,12 @@ body {
     user-select: none;
     -webkit-user-select: none;
     will-change: transform;
+    transition: opacity 0.25s ease;
+}
+
+/* mots hors de la catégorie choisie : moins opaques */
+.item.estompe {
+    opacity: 0.18;
 }
 
 .item img {
@@ -43,7 +58,12 @@ body {
     -webkit-user-drag: none;
 }
 
-/* ÉCRAN D'ACCUEIL */
+/* ---------- TÉLÉPHONE : ZONE FIXE + ZONE QUI DÉFILE ---------- */
+
+#zone, #defil { display: none; }
+
+/* ---------- ÉCRAN D'ACCUEIL ---------- */
+
 #accueil {
     position: fixed;
     inset: 0;
@@ -79,27 +99,8 @@ body {
     z-index: -1;
 }
 
-@media (max-width:728px) {
+/* ---------- BOUTON COMMENCER ---------- */
 
-  #titre-site {
-      width: 900px;
-      max-width: 80vw;
-      height: auto;
-      object-fit: contain;
-      opacity: 0;
-  }
-
-  #titre-site-tel {
-      width: 900px;
-      max-width: 110vw;
-      height: auto;
-      object-fit: contain;
-      opacity: 1;
-  }
-
-}
-
-/* BOUTON DÉMARRER */
 #btn-demarrer {
     padding: 0;
     border: none;
@@ -127,7 +128,8 @@ body {
     opacity: 0.5;
 }
 
-/* BOUTONS EN BAS DE PAGE */
+/* ---------- BOUTONS EN BAS DE PAGE ---------- */
+
 #barre {
     position: fixed;
     bottom: 12px;
@@ -142,7 +144,6 @@ body {
     display: flex;
 }
 
-/* BOUTONS PNG */
 #barre button {
     width: 54px;
     height: 54px;
@@ -171,44 +172,202 @@ body {
     -webkit-user-drag: none;
 }
 
-:root { --zone-h: 30vh; }
+/* ---------- INDEX DES CATÉGORIES ---------- */
 
-#zone, #defil { display: none; }
+/* boutons PNG du lexique : pas de bordure, pas de fond */
+#btn-index,
+#index button {
+    height: var(--h-bouton);
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #111;
+    font: 16px Arial, sans-serif;
+    white-space: nowrap;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+#btn-index:hover,
+#index button:hover {
+    transform: scale(1.06);
+}
+
+#index button {
+    height: auto;
+    flex: none;
+}
+
+#btn-index img {
+    height: var(--h-bouton);
+    width: auto;
+    display: block;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+/* le PNG d'une catégorie, vide autour du mot caché */
+#index .cadre {
+    display: block;
+    position: relative;
+    overflow: hidden;
+}
+
+#index .cadre img {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+/* bouton Lexique, en haut à droite */
+#btn-index {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    display: none;
+    z-index: 100001;
+}
+
+#btn-index.visible {
+    display: block;
+}
+
+/* catégories : alignées en haut à gauche */
+#index {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    max-width: calc(100vw - var(--place-lexique));
+    display: none;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 8px 20px;
+    z-index: 100000;
+}
+
+#index.ouvert {
+    display: flex;
+}
+
+/* une catégorie est choisie : les autres boutons s'effacent un peu */
+#index.filtre button:not(.actif) {
+    opacity: 0.3;
+}
+
+/* ---------- CURSEUR DE LA SOURIS ---------- */
+
+:root {
+    /* flèche noire fine, avant le démarrage */
+    --curseur-noir: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 2v17.6l4.3-3.9 2.9 6.6 2.7-1.2-2.8-6.4h5.7z' fill='%23111' stroke='white' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E") 4 2, auto;
+
+    /* flèche jaune, sans contour */
+    --curseur-jaune: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 2v17.6l4.3-3.9 2.9 6.6 2.7-1.2-2.8-6.4h5.7z' fill='%23f7d64b' stroke-linejoin='round'/%3E%3C/svg%3E") 4 2, auto;
+
+    /* curseur utilisé partout : noir au début, jaune après le démarrage */
+    --curseur: var(--curseur-noir);
+}
+
+body.demarre {
+    --curseur: var(--curseur-jaune);
+}
+
+html, body, #page, #accueil, #zone, #defil, .item, #barre button, #btn-index, #index button {
+    cursor: var(--curseur) !important;
+}
+
+/* sur le bouton commencer : jaune */
+#btn-demarrer:not(:disabled),
+#btn-demarrer:not(:disabled) img {
+    cursor: var(--curseur-jaune) !important;
+}
+
+/* ==================================================
+   TÉLÉPHONE
+================================================== */
 
 @media (max-width:728px) {
 
-  /* ZONE FIXE EN HAUT (la phrase aimantée) */
-  #zone {
-      display: block;
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: var(--zone-h);
-      background: white;
-      border-bottom: 1px solid #e5e5e5;
-      z-index: 5000;
-  }
+    /* titre */
+    #titre-site {
+        opacity: 0;
+    }
 
-  /* ZONE QUI DÉFILE (les mots qui tombent) */
-  #defil {
-      display: block;
-      position: fixed;
-      top: var(--zone-h);
-      left: 0;
-      width: 100%;
-      bottom: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
-      z-index: 1;
-  }
+    #titre-site-tel {
+        width: 900px;
+        max-width: 110vw;
+        opacity: 1;
+    }
 
-  #monde {
-      position: relative;
-      width: 100%;
-  }
+    /* bouton commencer plus petit */
+    #btn-demarrer img {
+        width: 110px;
+    }
+
+    /* boutons du lexique plus petits */
+    :root { --h-bouton: 18px; --taille-lettres: 11px; }
+
+    /* le lexique se place sous la zone blanche de la phrase */
+    #btn-index {
+        top: calc(var(--zone-h) + 2px);
+        right: 8px;
+        height: auto;
+        padding: 6px 0;
+    }
+
+    /* catégories l'une sous l'autre, sous le bouton Lexique */
+    #index {
+        top: calc(var(--zone-h) + var(--h-bouton) + 14px);
+        left: auto;
+        right: 0;
+        max-width: none;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: flex-end;
+        gap: 0;
+        padding: 2px 8px 4px 10px;
+    }
+
+    /* zone à toucher un peu plus grande que le mot */
+    #index button {
+        height: 21px;
+        padding: 3px 0 0 16px;
+        display: flex;
+        align-items: flex-start;
+    }
+
+    /* ZONE FIXE EN HAUT (la phrase aimantée) */
+    #zone {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: var(--zone-h);
+        background: white;
+        border-bottom: 1px solid #e5e5e5;
+        z-index: 5000;
+    }
+
+    /* ZONE QUI DÉFILE (les mots qui tombent) */
+    #defil {
+        display: block;
+        position: fixed;
+        top: var(--zone-h);
+        left: 0;
+        width: 100%;
+        bottom: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        z-index: 1;
+    }
+
+    #monde {
+        position: relative;
+        width: 100%;
+    }
 }
 </style>
 </head>
@@ -216,8 +375,10 @@ body {
 <body>
 
 <div id="page"></div>
-<div id="page"></div>
 <div id="zone"></div>
+<!-- INDEX DES CATÉGORIES (en haut de la page) -->
+<button id="btn-index" type="button" aria-label="Lexique"></button>
+<div id="index"></div>
 <div id="defil"><div id="monde"></div></div>
 
 <!-- ÉCRAN D'ACCUEIL -->
@@ -310,24 +471,34 @@ const MOTS = [
     "est2.png", "en2.png", "elle4.png", "elle2.png", "avec2.png", "arrete.png",
     "pour3.png", "imagine.png", "mal.png", "quand.png", "du.png", "du2.png",
     "as.png", "fait.png", "fait2.png", "me.png", "toujours2.png", "utilises.png",
-
+    ",.png", "troispetitspoints.png", "point.png",
 ];
 
 /* LARGEURS SPÉCIALES */
 const LARGEURS = {
-    "!.png": 14
+    "!.png": 14,
+    "point.png": 14      // plus petit chiffre = point plus petit
 };
 
 /* --------------------------------------------------
-   RÉGLAGES
+   RÉGLAGES (ordinateur)
 -------------------------------------------------- */
 
 const LARGEUR_BASE = 170;
+const LARGEUR_INDEX = 0;     // place réservée sur le côté (0 = aucune)
 const REMPLISSAGE = 0.55;
 const DELAI_CHUTE = 18;
 const HAUTEUR_BARRE = 64;
 const ECHELLE_LIGNE = 1.3;
 const ESPACE_LIGNE = 10;
+
+/* --------------------------------------------------
+   RÉGLAGES (téléphone)
+-------------------------------------------------- */
+
+const ECHELLE_TEL = 0.3;        // taille des mots qui tombent
+const DENSITE_TEL = 1;          // plus petit = monde plus haut = plus de scroll
+const NB_MOTS_LIGNE_TEL = 7;    // nombre de mots par rangée en haut
 
 /* -------------------------------------------------- */
 
@@ -339,22 +510,21 @@ const zone = document.getElementById("zone");
 const defil = document.getElementById("defil");
 const monde = document.getElementById("monde");
 
-/* RÉGLAGES TÉLÉPHONE */
-const ECHELLE_TEL = 0.3;        // taille des mots sur téléphone (comme avant)
-const DENSITE_TEL = 1;       // plus petit = monde plus haut = plus de scroll
-const ECHELLE_LIGNE_TEL = 1.6;  // taille des mots dans la zone du haut
-const NB_MOTS_LIGNE_TEL = 7;   // nombre de mots par rangée en haut
+let items = [];
+let ligne = [];
+let minuteurs = [];
+let zLigne = 1000;
+let demarre = false;
 let hauteurMonde = 0;
 
 function estTel() {
     return window.matchMedia("(max-width:728px)").matches;
 }
 
-let items = [];
-let ligne = [];
-let minuteurs = [];
-let zLigne = 1000;
-let demarre = false;
+/* place réservée à l'index sur le côté (ordinateur seulement) */
+function offsetG() {
+    return estTel() ? 0 : LARGEUR_INDEX;
+}
 
 function rand(a, b) {
     return a + Math.random() * (b - a);
@@ -396,7 +566,7 @@ function construireMurs() {
 
     murs = [
         Matter.Bodies.rectangle(W / 2, sol + 150, W * 4, 300, opt),
-        Matter.Bodies.rectangle(-150, H / 2 - H, 300, H * 4, opt),
+        Matter.Bodies.rectangle(offsetG() - 150, H / 2 - H, 300, H * 4, opt),
         Matter.Bodies.rectangle(W + 150, H / 2 - H, 300, H * 4, opt)
     ];
 
@@ -416,12 +586,15 @@ function creerItems() {
         img.src = "images/" + encodeURIComponent(nom);
 
         item.appendChild(img);
+
+        /* téléphone : les mots vivent dans la zone qui défile */
         (estTel() ? monde : page).appendChild(item);
+
         item.etat = "cache";
         item.body = null;
         item.pose = null;
 
-        /* UN SEUL CLIC : CENTRE / RETOMBE */
+        /* UN SEUL CLIC : AIMANTÉ EN HAUT / RETOMBE */
         item.addEventListener("click", function () {
             basculer(item);
         });
@@ -457,7 +630,7 @@ function afficherManquantes(manquantes) {
 /* ---------- TAILLES ---------- */
 
 function calculerTailles() {
-    const W = page.clientWidth;
+    const W = page.clientWidth - offsetG();
     const H = page.clientHeight - HAUTEUR_BARRE;
     const tel = estTel();
 
@@ -509,7 +682,7 @@ function calculerTailles() {
 function faireTomber(item) {
     const W = page.clientWidth;
 
-    const x = rand(item.w / 2 + 10, W - item.w / 2 - 10);
+    const x = rand(offsetG() + item.w / 2 + 10, W - item.w / 2 - 10);
     const y = -item.h - 40;
 
     const body = Matter.Bodies.rectangle(
@@ -543,12 +716,14 @@ function faireTomber(item) {
         ts: 1
     };
 
-    item.style.zIndex = "";
     item.style.visibility = "visible";
 }
 
 function lancerChute() {
-    melanger(items.slice()).forEach(function (item, i) {
+    /* les mots déjà placés dans la phrase ne retombent pas */
+    melanger(items.filter(function (item) {
+        return item.etat === "cache";
+    })).forEach(function (item, i) {
         minuteurs.push(
             setTimeout(function () {
                 faireTomber(item);
@@ -557,7 +732,7 @@ function lancerChute() {
     });
 }
 
-/* ---------- LIGNE CENTRALE ---------- */
+/* ---------- LIGNE DE MOTS ---------- */
 
 function basculer(item) {
     if (item.etat === "chute") ajouterALigne(item);
@@ -586,20 +761,23 @@ function ajouterALigne(item) {
         item.pose.y += defil.getBoundingClientRect().top - defil.scrollTop;
         zone.appendChild(item);
     }
+
     ligne.push(item);
     disposerLigne();
+    appliquerFiltre();
 }
 
 function retirerDeLigne(item) {
     ligne.splice(ligne.indexOf(item), 1);
 
     const p = item.pose;
+
     /* téléphone : le mot retombe dans la zone qui défile */
-if (estTel() && item.parentNode !== monde) {
-    p.y -= defil.getBoundingClientRect().top - defil.scrollTop;
-    p.y = Math.max(p.y, defil.scrollTop - item.h / 2);
-    monde.appendChild(item);
-}
+    if (estTel() && item.parentNode !== monde) {
+        p.y -= defil.getBoundingClientRect().top - defil.scrollTop;
+        p.y = Math.max(p.y, defil.scrollTop - item.h / 2);
+        monde.appendChild(item);
+    }
 
     const body = Matter.Bodies.rectangle(
         p.x, p.y, item.w * 0.94, item.h * 0.94, {
@@ -623,6 +801,7 @@ if (estTel() && item.parentNode !== monde) {
     item.style.zIndex = "";
 
     disposerLigne();
+    appliquerFiltre();
 }
 
 /* ---------- DISPOSITION DE LA LIGNE ---------- */
@@ -631,20 +810,30 @@ function disposerLigne() {
     if (!ligne.length) return;
 
     const tel = estTel();
-const W = page.clientWidth;
-const H = page.clientHeight;
-const zh = zone.offsetHeight;
+    const W = page.clientWidth;
+    const H = page.clientHeight;
+    const zh = zone.offsetHeight;
 
-const largeurMax = tel ? W * 0.94 : W * 0.9;
-const hauteurMax = tel ? zh - 16 : H * 0.55;
-const cy = tel ? zh / 2 : (H - HAUTEUR_BARRE) * 0.4;
+    /* ordinateur : place prise en haut par les catégories si elles sont ouvertes */
+    const haut = (!tel && indexEl.classList.contains("ouvert"))
+        ? indexEl.getBoundingClientRect().bottom + 8
+        : 0;
 
-let ls = ECHELLE_LIGNE;
+    const zoneL = W - offsetG();   /* largeur disponible hors index */
 
-if (tel) {
-    ls = (largeurMax - (NB_MOTS_LIGNE_TEL - 1) * ESPACE_LIGNE) /
-         (NB_MOTS_LIGNE_TEL * LARGEUR_BASE * ECHELLE_TEL) * 0.97;
-}
+    const largeurMax = tel ? W * 0.94 : zoneL * 0.9;
+    const hauteurMax = tel ? zh - 16 : H * 0.55;
+    const cy = tel ? zh / 2 : (H - HAUTEUR_BARRE) * 0.4;
+
+    /* taille de départ des mots dans la ligne */
+    let ls = ECHELLE_LIGNE;
+
+    if (tel) {
+        /* calculée pour que NB_MOTS_LIGNE_TEL mots tiennent sur la largeur */
+        ls = (largeurMax - (NB_MOTS_LIGNE_TEL - 1) * ESPACE_LIGNE) /
+             (NB_MOTS_LIGNE_TEL * LARGEUR_BASE * ECHELLE_TEL) * 0.97;
+    }
+
     let rangees, hauteurs, total;
 
     while (true) {
@@ -686,14 +875,14 @@ if (tel) {
         ls *= 0.92;
     }
 
-    let y = cy - total / 2;
+    let y = Math.max(cy - total / 2, haut);
 
     rangees.forEach(function (r, i) {
         const largeur = r.reduce(function (s, it) {
             return s + it.w * ls;
         }, 0) + ESPACE_LIGNE * (r.length - 1);
 
-        let x = W / 2 - largeur / 2;
+        let x = offsetG() + zoneL / 2 - largeur / 2;
 
         r.forEach(function (item) {
             const dw = item.w * ls;
@@ -754,7 +943,6 @@ function boucle(t) {
             "translate(" + (p.x - item.w / 2) + "px," +
             (p.y - item.h / 2) + "px) " +
             "rotate(" + p.a + "rad) scale(" + p.s + ")";
-
     });
 }
 
@@ -763,17 +951,23 @@ function boucle(t) {
 function demarrer() {
     btnDemarrer.disabled = true;
 
+    /* le curseur devient jaune pour la suite */
+    document.body.classList.add("demarre");
+
     /* Le titre et le bouton disparaissent ensemble */
     accueil.classList.add("fini");
 
     barre.classList.add("visible");
+    btnIndex.classList.add("visible");
+    placerLexique();
 
     setTimeout(function () {
         accueil.style.display = "none";
     }, 700);
 
+    /* le monde doit être mesuré avant de construire les murs */
     calculerTailles();
-  creerMoteur();
+    creerMoteur();
 
     demarre = true;
     lancerChute();
@@ -796,13 +990,391 @@ function reinitialiser() {
         item.pose = null;
         item.style.visibility = "hidden";
         item.style.zIndex = "";
+
+        /* téléphone : tous les mots retournent dans la zone qui défile */
         if (estTel() && item.parentNode !== monde) {
-    monde.appendChild(item);
-}
+            monde.appendChild(item);
+        }
     });
+
     defil.scrollTop = 0;
+
     calculerTailles();
     lancerChute();
+    appliquerFiltre();
+}
+
+/* ---------- INDEX PAR CATÉGORIES ---------- */
+
+/* Chaque mot est rangé d'après son nom de fichier, sans les chiffres :
+   "je2.png", "je3.png"... comptent tous comme "je".
+   Un mot peut être dans plusieurs catégories.
+   Les accents ne comptent pas : "réduire" trouve bien "reduire.png". */
+
+const CATEGORIES = {
+
+    "Pronoms": [
+        "j'", "je", "tu", "toi", "moi", "me", "t'", "s'", "vous", "nous",
+        "on", "elle", "qui", "que", "quoi", "ça", "où", "tout"
+    ],
+
+    "Verbes": [
+        "douter", "réduire", "reste", "es", "est", "suis", "êtes", "été", "être",
+        "as", "fait", "faire", "faut", "va", "vient", "veux", "vivez", "adore",
+        "aime", "aimer", "aimerai", "admet", "arrête", "assit", "brillais",
+        "crie", "crois", "devenir", "dire", "essaye", "imagine", "mourir",
+        "offrir", "ont", "pourrais", "profitez", "réussir", "revoir",
+        "emmènerai", "mérite", "tromper", "utilises", "écoutent"
+    ],
+
+    "Noms": [
+        "famille", "proches", "temps", "talent", "efforts", "bonheur", "gens",
+        "paradis", "pluie", "maman", "histoire", "dieu", "soleil", "amour",
+        "coeur", "coeurs", "courage", "tête", "sourire", "mémoire", "mot",
+        "fille", "infini", "binaire", "balcon", "semaines", "passion", "peur",
+        "mal", "même"
+    ],
+
+    "Adjectifs": [
+        "belle", "nul", "pire", "super", "grave", "cool", "chère", "comblée",
+        "fière", "égoïste", "binaire", "infini", "proches", "même"
+    ],
+
+    "Déterminants": [
+        "les", "des", "le", "la", "l'", "un", "du", "ce", "cette", "son",
+        "ton", "ta", "ma", "votre", "tout", "même"
+    ],
+
+    "Prépositions": [
+        "à", "avec", "dans", "depuis", "en", "entre", "pour", "sur", "de"
+    ],
+
+    "Conjonctions": [
+        "que", "car", "donc", "et", "mais", "ni", "si", "quand"
+    ],
+
+    "Adverbes": [
+        "pas", "ne", "n'", "jamais", "plus", "trop", "tellement", "toujours",
+        "parfois", "dehors", "longtemps", "hyper", "tout", "non", "même",
+        "où", "que", "mal"
+    ],
+
+    "Salutations": [
+        "bonjour", "coucou"
+    ],
+
+    "Ponctuation": [
+        "?", "!", ",", "troispetitspoints", "point"
+    ]
+};
+
+/* PNG de chaque bouton, dans le dossier images/
+   (s'il y a plusieurs noms, le site prend le premier qui existe) */
+const IMAGES_BOUTONS = {
+    "Lexique": "lexique.png",
+    "Pronoms": "pronoms.png",
+    "Verbes": "verbes.png",
+    "Noms": "noms.png",
+    "Adjectifs": "adjectifs.png",
+    "Déterminants": "determinants.png",
+    "Prépositions": [
+        "preposition.png", "prepositions.png", "préposition.png", "prépositions.png",
+        "Preposition.png", "Prepositions.png", "Préposition.png", "Prépositions.png",
+        "preposition.PNG", "preposition.png.png"
+    ],
+    "Conjonctions": [
+        "conjonction.png", "conjonctions.png",
+        "Conjonction.png", "Conjonctions.png",
+        "conjonction.PNG", "conjonction.png.png"
+    ],
+    "Adverbes": "adverbes.png",
+    "Salutations": "salutations.png",
+    "Ponctuation": "ponctuation.png"
+};
+
+let categorieActive = null;
+const indexEl = document.getElementById("index");
+const btnIndex = document.getElementById("btn-index");
+
+/* seul le bouton Lexique ouvre / ferme le panneau des catégories */
+btnIndex.addEventListener("click", function () {
+    indexEl.classList.toggle("ouvert");
+
+    /* la phrase se décale pour ne pas passer sous le panneau */
+    disposerLigne();
+});
+
+/* enlève les accents : "réduire" -> "reduire" */
+function sansAccent(mot) {
+    return mot.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/* "je2.png" -> "je" */
+function baseNom(nom) {
+    return sansAccent(nom.replace(/\d*\.png$/i, ""));
+}
+
+/* RETOUCHE À LA MAIN, si un mot paraît encore trop petit ou trop grand :
+   1 = normal, 1.2 = 20 % plus grand, 0.8 = 20 % plus petit */
+const RETOUCHES = {
+    "Pronoms": 1,
+    "Verbes": 1,
+    "Noms": 1,
+    "Adjectifs": 1,
+    "Déterminants": 1,
+    "Prépositions": 1,
+    "Conjonctions": 1,
+    "Adverbes": 1,
+    "Salutations": 1,
+    "Ponctuation": 1
+};
+
+/* Les PNG peuvent avoir des marges, des tailles et des résolutions différentes.
+   On mesure donc les lettres DANS chaque image, on coupe le vide autour,
+   puis on affiche tous les mots avec des lettres de la même taille. */
+
+const mesures = {};   /* nom de catégorie -> mesures de son PNG */
+
+/* largeur théorique du mot, pour une police de 100 px */
+const ctxTexte = document.createElement("canvas").getContext("2d");
+
+function largeurTexte(mot) {
+    ctxTexte.font = "100px Arial, sans-serif";
+    return ctxTexte.measureText(mot).width;
+}
+
+function mesurer(img, nom) {
+    const W = img.naturalWidth;
+    const H = img.naturalHeight;
+
+    /* par défaut (page ouverte sans serveur) : l'image entière */
+    const m = { x: 0, y: 0, w: W, h: H, haut: 0, corps: 0 };
+
+    /* on mesure sur une copie d'au plus 1000 px de large */
+    const z = Math.min(1, 1000 / W);
+    const w = Math.max(1, Math.round(W * z));
+    const h = Math.max(1, Math.round(H * z));
+    const toile = document.createElement("canvas");
+    const ctx = toile.getContext("2d", { willReadFrequently: true });
+    let d;
+
+    toile.width = w;
+    toile.height = h;
+
+    try {
+        ctx.drawImage(img, 0, 0, w, h);
+        d = ctx.getImageData(0, 0, w, h).data;
+    } catch (e) {
+        return m;   /* le navigateur interdit de lire l'image */
+    }
+
+    /* fond transparent, ou fond de la couleur du coin */
+    const opaque = d[3] > 200;
+
+    function encre(p) {
+        if (d[p + 3] < 60) return false;
+        if (!opaque) return true;
+        return Math.abs(d[p] - d[0]) + Math.abs(d[p + 1] - d[1]) +
+               Math.abs(d[p + 2] - d[2]) > 90;
+    }
+
+    const lignes = new Array(h).fill(0);
+    let x0 = w, x1 = -1, y0 = h, y1 = -1;
+
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            if (!encre((y * w + x) * 4)) continue;
+            lignes[y]++;
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+        }
+    }
+
+    if (x1 < 0) return m;
+
+    m.x = x0 / z;
+    m.y = y0 / z;
+    m.w = (x1 - x0 + 1) / z;
+    m.h = (y1 - y0 + 1) / z;
+
+    /* corps des lettres : sans ce qui monte (d, b, t) ni ce qui descend (p, j) */
+    const seuil = Math.max.apply(null, lignes) * 0.5;
+    let a = y0, b = y1;
+
+    while (lignes[a] < seuil) a++;
+    while (lignes[b] < seuil) b--;
+
+    m.haut = (a - y0) / z;
+    m.corps = (b - a + 1) / z;
+
+    return m;
+}
+
+function mediane(t) {
+    t = t.slice().sort(function (a, b) { return a - b; });
+    return t[Math.floor(t.length / 2)];
+}
+
+function egaliserTailles() {
+    const noms = Object.keys(mesures);
+    if (!noms.length) return;
+
+    /* échelle d'après la largeur du mot : toujours disponible */
+    const parLargeur = noms.map(function (n) {
+        return largeurTexte(n) / mesures[n].w;
+    });
+
+    /* échelle d'après la hauteur des lettres : plus précise */
+    const g = mediane(noms.map(function (n, i) {
+        return parLargeur[i] * mesures[n].corps;
+    }));
+
+    const echelles = noms.map(function (n, i) {
+        if (!mesures[n].corps || !g) return parLargeur[i];
+
+        const e = g / mesures[n].corps;
+        const ecart = e / parLargeur[i];
+
+        /* mesure peu crédible : on garde celle de la largeur */
+        return (ecart > 0.75 && ecart < 1.33) ? e : parLargeur[i];
+    });
+
+    const hautMax = Math.max.apply(null, noms.map(function (n, i) {
+        return mesures[n].haut * echelles[i];
+    }));
+
+    noms.forEach(function (n, i) {
+        const m = mesures[n];
+        const e = echelles[i] * (RETOUCHES[n] || 1) / 100;
+
+        function px(v) {
+            return "calc(var(--taille-lettres) * " + (v * e).toFixed(4) + ")";
+        }
+
+        /* la case a la taille du mot, l'image est décalée pour cacher le vide */
+        m.cadre.style.width = px(m.w);
+        m.cadre.style.height = px(m.h);
+
+        /* tous les mots posés sur la même ligne */
+        m.cadre.style.marginTop = m.corps
+            ? "calc(var(--taille-lettres) * " +
+              Math.max(0, hautMax / 100 - m.haut * e).toFixed(4) + ")"
+            : "0";
+
+        m.img.style.width = px(m.img.naturalWidth);
+        m.img.style.height = px(m.img.naturalHeight);
+        m.img.style.left = px(-m.x);
+        m.img.style.top = px(-m.y);
+    });
+}
+
+/* met le PNG dans le bouton ; si le PNG n'existe pas, écrit le nom à la place */
+function habiller(bouton, nom) {
+    const img = document.createElement("img");
+    const cadre = document.createElement("span");
+    const noms = [].concat(IMAGES_BOUTONS[nom]);
+    let essai = 0;
+
+    function charger() {
+        img.src = "images/" + encodeURIComponent(noms[essai]);
+    }
+
+    img.alt = nom;
+    img.onload = function () {
+        if (bouton !== btnIndex) {
+            mesures[nom] = mesurer(img, nom);
+            mesures[nom].img = img;
+            mesures[nom].cadre = cadre;
+            egaliserTailles();
+        }
+
+        placerLexique();
+    };
+    img.onerror = function () {
+        essai++;
+
+        if (essai < noms.length) {
+            charger();
+        } else {
+            bouton.textContent = nom;
+            placerLexique();
+        }
+    };
+
+    cadre.className = "cadre";
+    cadre.appendChild(img);
+    bouton.appendChild(cadre);
+
+    charger();
+}
+
+/* les catégories s'arrêtent avant le bouton Lexique */
+function placerLexique() {
+    if (!btnIndex.offsetWidth) return;
+
+    document.documentElement.style.setProperty(
+        "--place-lexique", (btnIndex.offsetWidth + 48) + "px"
+    );
+
+    disposerLigne();
+}
+
+function creerIndex() {
+    habiller(btnIndex, "Lexique");
+
+    Object.keys(CATEGORIES).forEach(function (nomCat) {
+        const b = document.createElement("button");
+
+        b.type = "button";
+        b.dataset.cat = nomCat;
+        habiller(b, nomCat);
+
+        b.addEventListener("click", function () {
+            /* un deuxième clic sur la même catégorie l'éteint */
+            categorieActive = (categorieActive === nomCat) ? null : nomCat;
+            appliquerFiltre();
+        });
+
+        indexEl.appendChild(b);
+    });
+}
+
+function appliquerFiltre() {
+    const liste = categorieActive
+        ? CATEGORIES[categorieActive].map(sansAccent)
+        : null;
+
+    items.forEach(function (item) {
+        item.classList.remove("estompe");
+
+        /* pas de filtre, ou mot déjà placé dans la ligne : on ne touche pas */
+        if (item.etat === "ligne") return;
+
+        item.style.zIndex = "";
+
+        if (!liste) return;
+
+        const base = baseNom(item.querySelector("img").dataset.nom);
+
+        /* les mots de la catégorie restent normaux, les autres s'estompent */
+        if (liste.indexOf(base) === -1) {
+            item.classList.add("estompe");
+        } else {
+            /* les mots de la catégorie passent devant les autres */
+            item.style.zIndex = 500;
+        }
+    });
+
+    Array.prototype.forEach.call(
+        indexEl.querySelectorAll("button"),
+        function (b) {
+            b.classList.toggle("actif", b.dataset.cat === categorieActive);
+        }
+    );
+
+    indexEl.classList.toggle("filtre", !!categorieActive);
 }
 
 /* ---------- AU HASARD ---------- */
@@ -823,6 +1395,41 @@ function auHasard() {
 /* ---------- REDIMENSIONNEMENT ---------- */
 
 let minuteurResize;
+let largeurAvant = window.innerWidth;
+let hauteurAvant = window.innerHeight;
+
+/* l'écran a changé de taille : les mots sont remesurés et retombent,
+   la phrase déjà composée est gardée */
+function adapter() {
+    const tel = estTel();
+
+    minuteurs.forEach(clearTimeout);
+    minuteurs = [];
+
+    items.forEach(function (item) {
+        const enLigne = item.etat === "ligne";
+        const parent = tel ? (enLigne ? zone : monde) : page;
+
+        if (item.parentNode !== parent) parent.appendChild(item);
+        if (enLigne) return;
+
+        if (item.body) Matter.Composite.remove(moteur.world, item.body);
+
+        item.body = null;
+        item.etat = "cache";
+        item.pose = null;
+        item.style.visibility = "hidden";
+    });
+
+    defil.scrollTop = 0;
+
+    calculerTailles();
+    construireMurs();
+    placerLexique();
+    disposerLigne();
+    lancerChute();
+    appliquerFiltre();
+}
 
 window.addEventListener("resize", function () {
     clearTimeout(minuteurResize);
@@ -830,8 +1437,17 @@ window.addEventListener("resize", function () {
     minuteurResize = setTimeout(function () {
         if (!demarre) return;
 
-        construireMurs();
-        disposerLigne();
+        const largeur = window.innerWidth;
+        const hauteur = window.innerHeight;
+        const change = largeur !== largeurAvant ||
+            (!estTel() && hauteur !== hauteurAvant);
+
+        largeurAvant = largeur;
+        hauteurAvant = hauteur;
+
+        /* téléphone : la barre d'adresse qui bouge ne relance rien */
+        if (change) adapter();
+        else disposerLigne();
     }, 200);
 });
 
@@ -854,6 +1470,7 @@ if (typeof Matter === "undefined") {
 } else {
 
     creerItems();
+    creerIndex();
 
     Promise.all(
         items.map(function (item) {
